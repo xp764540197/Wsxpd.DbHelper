@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Linq.Expressions;
 
 namespace MyNativeProject.EntityFrameworkCore
@@ -82,9 +83,124 @@ namespace MyNativeProject.EntityFrameworkCore
             return _context.SaveChanges();
         }
 
-        public virtual async Task<int> SaveChangesAsync()
+        public virtual async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            return await _context.SaveChangesAsync();
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// 开始数据库事务
+        /// </summary>
+        /// <returns>数据库事务对象</returns>
+        public virtual IDbContextTransaction BeginTransaction()
+        {
+            return _context.Database.BeginTransaction();
+        }
+
+        /// <summary>
+        /// 异步开始数据库事务
+        /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>数据库事务对象</returns>
+        public virtual async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.Database.BeginTransactionAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// 在事务中执行操作
+        /// </summary>
+        /// <param name="action">要执行的操作</param>
+        public virtual void ExecuteInTransaction(Action action)
+        {
+            if (action == null) throw new ArgumentNullException(nameof(action));
+
+            using var transaction = BeginTransaction();
+            try
+            {
+                action();
+                SaveChanges();
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 在事务中异步执行操作
+        /// </summary>
+        /// <param name="action">要执行的异步操作</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        public virtual async Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken cancellationToken = default)
+        {
+            if (action == null) throw new ArgumentNullException(nameof(action));
+
+            await using var transaction = await BeginTransactionAsync(cancellationToken);
+            try
+            {
+                await action();
+                await SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 在事务中执行操作并返回结果
+        /// </summary>
+        /// <typeparam name="TResult">返回结果类型</typeparam>
+        /// <param name="func">要执行的操作</param>
+        /// <returns>操作结果</returns>
+        public virtual TResult ExecuteInTransaction<TResult>(Func<TResult> func)
+        {
+            if (func == null) throw new ArgumentNullException(nameof(func));
+
+            using var transaction = BeginTransaction();
+            try
+            {
+                var result = func();
+                SaveChanges();
+                transaction.Commit();
+                return result;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 在事务中异步执行操作并返回结果
+        /// </summary>
+        /// <typeparam name="TResult">返回结果类型</typeparam>
+        /// <param name="func">要执行的异步操作</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>操作结果</returns>
+        public virtual async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> func, CancellationToken cancellationToken = default)
+        {
+            if (func == null) throw new ArgumentNullException(nameof(func));
+
+            await using var transaction = await BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var result = await func();
+                await SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
         }
     }
 }

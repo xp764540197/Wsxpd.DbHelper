@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Linq.Expressions;
 
 namespace MyNativeProject.EntityFrameworkCore
@@ -26,6 +27,49 @@ namespace MyNativeProject.EntityFrameworkCore
         Task<T?> FirstOrDefaultAsync();
         
         int SaveChanges();
-        Task<int> SaveChangesAsync();
+        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 开始数据库事务
+        /// </summary>
+        /// <returns>数据库事务对象</returns>
+        IDbContextTransaction BeginTransaction();
+
+        /// <summary>
+        /// 异步开始数据库事务
+        /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>数据库事务对象</returns>
+        Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 在事务中执行操作
+        /// </summary>
+        /// <param name="action">要执行的操作</param>
+        void ExecuteInTransaction(Action action);
+
+        /// <summary>
+        /// 在事务中异步执行操作
+        /// </summary>
+        /// <param name="action">要执行的异步操作</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 在事务中执行操作并返回结果
+        /// </summary>
+        /// <typeparam name="TResult">返回结果类型</typeparam>
+        /// <param name="func">要执行的操作</param>
+        /// <returns>操作结果</returns>
+        TResult ExecuteInTransaction<TResult>(Func<TResult> func);
+
+        /// <summary>
+        /// 在事务中异步执行操作并返回结果
+        /// </summary>
+        /// <typeparam name="TResult">返回结果类型</typeparam>
+        /// <param name="func">要执行的异步操作</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>操作结果</returns>
+        Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> func, CancellationToken cancellationToken = default);
     }
 }

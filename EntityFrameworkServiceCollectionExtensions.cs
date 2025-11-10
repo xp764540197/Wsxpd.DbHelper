@@ -123,6 +123,15 @@ namespace MyNativeProject.EntityFrameworkCore
         }
 
         /// <summary>
+        /// 初始化 UnitOfWork（在构建 ServiceProvider 后调用）
+        /// </summary>
+        /// <param name="serviceProvider">服务提供者</param>
+        public static void InitializeUnitOfWork(this IServiceProvider serviceProvider)
+        {
+            UnitOfWork.SetServiceProvider(serviceProvider);
+        }
+
+        /// <summary>
         /// 仅添加 EntityService 服务（当用户使用自定义 DbContext 时）
         /// </summary>
         /// <param name="services">服务集合</param>
